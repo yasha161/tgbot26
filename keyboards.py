@@ -110,7 +110,17 @@ def history_pagination_keyboard(lang: str, page: int, total_pages: int) -> Inlin
 
 
 def refer_keyboard(lang: str, ref_link: str) -> InlineKeyboardMarkup:
-    share_text = quote_plus(f"Join Money Monk Bot and earn reward tokens with daily tasks! {ref_link}")
+    if lang == "hi":
+        raw_share = (
+            "रुको… लोग Telegram पर रोज़ 2 मिनट के टास्क से UPI निकाल रहे हैं? 👀\n"
+            "मैंने भी ट्राई किया, तुरंत बोनस मिला — खुद चेक कर लो (50 टोकन फ्री) 👇"
+        )
+    else:
+        raw_share = (
+            "Wait… log Telegram par roz 2 min tasks se UPI withdraw kar rahe hain? 👀\n"
+            "Maine try kiya & first bonus instant mila — khud dekh lo (50 tokens free) 👇"
+        )
+    share_text = quote_plus(raw_share)
     share_url = f"https://t.me/share/url?url={quote_plus(ref_link)}&text={share_text}"
     return InlineKeyboardMarkup(
         [

@@ -275,6 +275,25 @@
         <button class="btn btn-ghost" onclick="resetMessage()">↩ Reset Default</button>
       </div>
     </div>
+    <div class="card">
+      <h3 style="margin:0 0 6px">📤 Referral Share Message (Jab User Share Kare)</h3>
+      <div class="sub" style="margin-bottom:12px">Telegram automatically appends the user's unique referral link below this text — keep it short (2 lines) & curiosity-driven!</div>
+      <div class="grid g2">
+        <div>
+          <label>English / Hinglish Share Text</label>
+          <textarea id="refShareEn" style="min-height:110px" placeholder="2-line hook for English/Hinglish users..."></textarea>
+        </div>
+        <div>
+          <label>Hindi Share Text</label>
+          <textarea id="refShareHi" style="min-height:110px" placeholder="2-line hook for Hindi users..."></textarea>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn btn-green" onclick="saveRefShare()">💾 Save Share Text Live</button>
+        <button class="btn btn-purple" onclick="aiDraftRefShare('en')">✨ AI Hook (Hinglish)</button>
+        <button class="btn btn-purple" onclick="aiDraftRefShare('hi')">✨ AI Hook (Hindi)</button>
+      </div>
+    </div>
   </section>
 
   <!-- PROMOS, TICKETS & BROADCAST -->
@@ -618,6 +637,26 @@ async function loadMessages(){
   sel.innerHTML = cachedMsgs.map(m=>`<option value="${m.key}">${m.label} ${m.en_custom||m.hi_custom?'(Customized)':''}</option>`).join('');
   if(prev) sel.value = prev;
   selectMsgSlot();
+  const s = await api('/api/settings');
+  document.getElementById('refShareEn').value = s.settings.refer_share_text_en || '';
+  document.getElementById('refShareHi').value = s.settings.refer_share_text_hi || '';
+}
+async function saveRefShare(){
+  await api('/api/settings', {method:'POST', body:JSON.stringify({updates:{
+    refer_share_text_en: document.getElementById('refShareEn').value.trim(),
+    refer_share_text_hi: document.getElementById('refShareHi').value.trim(),
+  }})});
+  toast('✅ Share message updated live!');
+}
+async function aiDraftRefShare(lg){
+  toast('✨ Drafting 2-line curiosity hook...');
+  const r = await api('/api/ai/draft', {method:'POST', body:JSON.stringify({
+    purpose: '2-line curiosity-driven Telegram referral share message (NO URL, no HTML tags, honest)',
+    topic: 'Invite friends to Money Monk Telegram reward bot (50 tk welcome bonus, daily 2 min tasks, 1000 tk = Rs 10 UPI)',
+    lang: lg,
+  })});
+  document.getElementById(lg==='hi'?'refShareHi':'refShareEn').value = r.text.replace(/<[^>]+>/g, '').trim();
+  toast('✨ Hook ready — review & Save!');
 }
 function selectMsgSlot(){
   const k = document.getElementById('msgKey').value;

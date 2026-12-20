@@ -415,7 +415,8 @@ async def show_refer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         if comm_on and lang == "en"
         else (f"• टास्क कमीशन: दोस्त की टास्क कमाई का <b>{comm_pct}%</b>!" if comm_on else "")
     )
-    text = tr(
+    text = tr_db(
+        db,
         lang,
         "refer_msg",
         ref_link=ref_link,
@@ -429,7 +430,8 @@ async def show_refer(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
         pending=stats["pending"],
         rejected=stats["rejected"],
     )
-    await send_or_edit(update, text, reply_markup=refer_keyboard(lang, ref_link))
+    share_txt = db.get_setting(f"refer_share_text_{lang}", "")
+    await send_or_edit(update, text, reply_markup=refer_keyboard(lang, ref_link, custom_share_text=share_txt))
 
 
 async def show_leaderboard(update: Update, context: ContextTypes.DEFAULT_TYPE, mode: str = "earn", period: str = "week") -> None:

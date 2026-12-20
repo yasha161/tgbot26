@@ -68,6 +68,7 @@ CUSTOMIZABLE_KEYS = [
     ("earn_menu", "Earn Tokens Menu"),
     ("daily_claimed", "Daily Bonus Claimed"),
     ("wallet_msg", "Wallet Card"),
+    ("refer_msg", "Refer & Earn Screen"),
     ("how_msg", "How It Works Guide"),
     ("faq_msg", "FAQ Message"),
     ("support_menu", "Support Menu"),

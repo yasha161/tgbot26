@@ -97,6 +97,14 @@ DEFAULT_SETTINGS: dict[str, str] = {
     "support_alt_contact": "",
     "support_channel_url": "",
     "support_note": "",
+    "refer_share_text_en": (
+        "Wait… log Telegram par roz 2 min tasks se UPI withdraw kar rahe hain? 👀\n"
+        "Maine try kiya & first bonus instant mila — khud dekh lo (50 tokens free) 👇"
+    ),
+    "refer_share_text_hi": (
+        "रुको… लोग Telegram पर रोज़ 2 मिनट के टास्क से UPI निकाल रहे हैं? 👀\n"
+        "मैंने भी ट्राई किया, तुरंत बोनस मिला — खुद चेक कर लो (50 टोकन फ्री) 👇"
+    ),
     "payment_proofs_channel": PAYMENT_PROOFS_CHANNEL,
     "terms_url": TERMS_URL,
     "privacy_url": PRIVACY_URL,

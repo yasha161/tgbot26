@@ -109,8 +109,10 @@ def history_pagination_keyboard(lang: str, page: int, total_pages: int) -> Inlin
     return InlineKeyboardMarkup(rows)
 
 
-def refer_keyboard(lang: str, ref_link: str) -> InlineKeyboardMarkup:
-    if lang == "hi":
+def refer_keyboard(lang: str, ref_link: str, custom_share_text: str = "") -> InlineKeyboardMarkup:
+    if (custom_share_text or "").strip():
+        raw_share = custom_share_text.strip()
+    elif lang == "hi":
         raw_share = (
             "रुको… लोग Telegram पर रोज़ 2 मिनट के टास्क से UPI निकाल रहे हैं? 👀\n"
             "मैंने भी ट्राई किया, तुरंत बोनस मिला — खुद चेक कर लो (50 टोकन फ्री) 👇"

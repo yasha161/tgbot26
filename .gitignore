@@ -1,0 +1,27 @@
+# Secrets & local environment — NEVER commit
+.env
+.env.*
+!.env.example
+
+# SQLite live DB, backups & CSV exports
+data/
+backups/
+exports/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Python cache & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+*.log

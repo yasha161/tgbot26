@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Money Monk — AI Admin Dashboard</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --panel: #121826;
+    --panel-2: #172033;
+    --border: #243047;
+    --text: #e5ecf6;
+    --muted: #8ea0bd;
+    --accent: #22c55e;
+    --accent-2: #3b82f6;
+    --gold: #f59e0b;
+    --danger: #ef4444;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif;
+    background: var(--bg); color: var(--text); display: flex; min-height: 100vh;
+  }
+  aside {
+    width: 245px; background: var(--panel); border-right: 1px solid var(--border);
+    padding: 18px 14px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 0; height: 100vh;
+  }
+  .brand { font-size: 18px; font-weight: 800; padding: 6px 10px 14px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+  .brand span { color: var(--accent); }
+  .brand small { display: block; font-size: 11px; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .nav-btn {
+    border: none; background: transparent; color: var(--muted); text-align: left;
+    padding: 10px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 9px; transition: .15s;
+  }
+  .nav-btn:hover { background: var(--panel-2); color: var(--text); }
+  .nav-btn.active { background: rgba(34,197,94,.14); color: var(--accent); border: 1px solid rgba(34,197,94,.3); }
+  .sidebar-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); font-size: 11px; color: var(--muted); }
+  .ai-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 99px; background: rgba(168,85,247,.15); color: #d8b4fe; font-size: 11px; font-weight: 600; margin-bottom: 6px; }
+  main { flex: 1; padding: 24px 28px; overflow-y: auto; max-width: 1380px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .grid { display: grid; gap: 14px; }
+  .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 1000px) { .g4, .g3 { grid-template-columns: repeat(2, 1fr); } aside { width: 200px; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
+  }
+  .kpi-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .kpi-val { font-size: 26px; font-weight: 800; margin-top: 6px; }
+  .kpi-sub { font-size: 11.5px; color: var(--accent); margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+  th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: none; }
+  input, select, textarea {
+    width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 9px; padding: 9px 11px; font-size: 13px; font-family: inherit;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  label { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .btn {
+    border: none; border-radius: 9px; padding: 8px 13px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: .15s;
+  }
+  .btn:hover { opacity: .9; }
+  .btn-green { background: var(--accent); color: #052e16; }
+  .btn-blue { background: var(--accent-2); color: #fff; }
+  .btn-gold { background: var(--gold); color: #1c1917; }
+  .btn-red { background: var(--danger); color: #fff; }
+  .btn-purple { background: var(--purple); color: #fff; }
+  .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+  .badge { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; display: inline-block; }
+  .b-ok { background: rgba(34,197,94,.16); color: #4ade80; }
+  .b-warn { background: rgba(245,158,11,.18); color: #fbbf24; }
+  .b-bad { background: rgba(239,68,68,.18); color: #f87171; }
+  .b-info { background: rgba(59,130,246,.18); color: #60a5fa; }
+  .bar-wrap { background: var(--bg); border-radius: 99px; height: 9px; overflow: hidden; margin-top: 5px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 99px; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .toast {
+    position: fixed; right: 20px; bottom: 20px; background: #1e293b; border: 1px solid var(--accent);
+    color: #fff; padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: .2s; z-index: 999;
+  }
+  .toast.show { opacity: 1; }
+  .proof-img { width: 110px; height: 110px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">💎 Money <span>Monk</span><small>@monymonkearn_bot Admin</small></div>
+  <button class="nav-btn active" onclick="showTab('overview', this)">📊 Overview & Ranks</button>
+  <button class="nav-btn" onclick="showTab('users', this)">👥 Users & AI Risk</button>
+  <button class="nav-btn" onclick="showTab('referrals', this)">🔗 Referrals</button>
+  <button class="nav-btn" onclick="showTab('withdrawals', this)">🏧 Withdrawals</button>
+  <button class="nav-btn" onclick="showTab('tasks', this)">📋 Tasks & Proofs</button>
+  <button class="nav-btn" onclick="showTab('channels', this)">📢 Required Channels</button>
+  <button class="nav-btn" onclick="showTab('messages', this)">✏️ Custom Messages</button>
+  <button class="nav-btn" onclick="showTab('growth', this)">🎟 Promos, Tickets & BC</button>
+  <button class="nav-btn" onclick="showTab('settings', this)">⚙️ Min/Max & Settings</button>
+  <div class="sidebar-foot">
+    <div id="aiStatus" class="ai-pill">✨ Checking AI...</div>
+    <div class="row" style="margin-top:6px">
+      <a class="btn btn-ghost" style="text-decoration:none;font-size:11px;padding:6px 9px" href="/api/export/users">Users CSV</a>
+      <a class="btn btn-ghost" style="text-decoration:none;font-size:11px;padding:6px 9px" href="/api/export/withdrawals">WD CSV</a>
+    </div>
+    <button class="btn btn-ghost" style="width:100%;margin-top:6px;font-size:11px;justify-content:center" onclick="runBackup()">💾 Backup DB</button>
+  </div>
+</aside>
+
+<main>
+  <!-- OVERVIEW -->
+  <section id="tab-overview" class="tab active">
+    <div class="row" style="justify-content:space-between">
+      <div><h1>Dashboard Overview</h1><div class="sub">Live stats, ranks, AI status & withdrawal limits from SQLite WAL</div></div>
+      <button class="btn btn-ghost" onclick="loadOverview()">🔄 Refresh</button>
+    </div>
+    <div class="grid g4" id="kpiGrid"></div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card">
+        <h3 style="margin:0 0 12px">🏅 User Rank Distribution</h3>
+        <div id="rankDist"></div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 12px">🏧 Quick Min/Max Withdrawal Limits</h3>
+        <div class="grid g2">
+          <div><label>Min Withdraw (Tokens)</label><input id="qMinWd" type="number" /></div>
+          <div><label>Max Withdraw (Tokens)</label><input id="qMaxWd" type="number" /></div>
+          <div><label>Tokens per ₹1</label><input id="qRate" type="number" /></div>
+          <div><label>Welcome Bonus (Tokens)</label><input id="qWelcome" type="number" /></div>
+        </div>
+        <button class="btn btn-green" style="margin-top:12px" onclick="saveQuickSettings()">💾 Save Limits Live</button>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card"><h3 style="margin:0 0 10px">💰 Top Earners</h3><div id="topEarners"></div></div>
+      <div class="card"><h3 style="margin:0 0 10px">👥 Top Referrers</h3><div id="topRefs"></div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="margin:0 0 10px">🧾 Recent Admin Actions</h3>
+      <div id="adminLogs"></div>
+    </div>
+  </section>
+
+  <!-- USERS -->
+  <section id="tab-users" class="tab">
+    <h1>Users & AI Risk Audit</h1>
+    <div class="sub">Inspect balances, rank progress, referrals, adjust tokens, ban/unban, or run Gemini AI fraud check</div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="row">
+        <input id="userSearch" placeholder="Search Telegram ID, @username, or name..." style="max-width:340px" oninput="loadUsers()" />
+        <select id="userStatus" style="max-width:170px" onchange="loadUsers()">
+          <option value="">All Status</option><option value="active">Active</option><option value="flagged">Flagged</option><option value="banned">Banned</option>
+        </select>
+        <button class="btn btn-ghost" onclick="loadUsers()">🔄 Refresh</button>
+      </div>
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <table><thead><tr><th>User</th><th>Rank</th><th>Balance / Earned</th><th>Refs</th><th>Status</th><th>Actions</th></tr></thead><tbody id="usersBody"></tbody></table>
+    </div>
+  </section>
+
+  <!-- REFERRALS -->
+  <section id="tab-referrals" class="tab">
+    <div class="row" style="justify-content:space-between">
+      <div><h1>Referral Tracking & Adjustments</h1><div class="sub">See who referred whom, track pending 24h verifications, and increase/decrease any user's referral count</div></div>
+      <button class="btn btn-ghost" onclick="loadReferrals()">🔄 Refresh</button>
+    </div>
+    <div class="grid g4" id="refKpiGrid" style="margin-bottom:16px"></div>
+    <div class="card" style="margin-bottom:14px">
+      <div class="row">
+        <input id="refSearch" placeholder="Search referrer/referee name, @username, or Telegram ID..." style="max-width:380px" oninput="loadReferrals()" />
+        <select id="refStatus" style="max-width:190px" onchange="loadReferrals()">
+          <option value="">All Status</option><option value="pending">Pending</option><option value="valid">Valid</option><option value="rejected">Rejected</option>
+        </select>
+        <button class="btn btn-ghost" onclick="loadReferrals()">🔄 Refresh</button>
+      </div>
+    </div>
+    <div class="card" style="overflow-x:auto;margin-bottom:16px">
+      <h3 style="margin:0 0 10px">👥 Per-User Referral Counts (Increase / Decrease)</h3>
+      <table>
+        <thead><tr><th>User</th><th>Referred By</th><th>Valid Count</th><th>Pending / Rej</th><th>Manual Adj</th><th>Adjust</th></tr></thead>
+        <tbody id="refUsersBody"></tbody>
+      </table>
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <h3 style="margin:0 0 10px">🔗 Who Referred Whom (Live Log)</h3>
+      <table>
+        <thead><tr><th>Referrer (Invited By)</th><th>Referee (Joined User)</th><th>Status</th><th>Timeline</th><th>Bonus</th><th>Action</th></tr></thead>
+        <tbody id="refPairsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- WITHDRAWALS -->
+  <section id="tab-withdrawals" class="tab">
+    <h1>Withdrawal Requests Queue</h1>
+    <div class="sub">Approve, Mark Paid (with UTR ref), or Reject (auto-refunds tokens + notifies user on Telegram)</div>
+    <div class="row" style="margin-bottom:14px">
+      <select id="wdFilter" style="max-width:200px" onchange="loadWithdrawals()">
+        <option value="">All Requests</option><option value="pending">Pending</option><option value="processing">Processing</option><option value="paid">Paid</option><option value="rejected">Rejected</option>
+      </select>
+      <button class="btn btn-ghost" onclick="loadWithdrawals()">🔄 Refresh</button>
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <table><thead><tr><th>ID / User</th><th>Amount</th><th>Method & Details</th><th>Flags</th><th>Status</th><th>Action</th></tr></thead><tbody id="wdBody"></tbody></table>
+    </div>
+  </section>
+
+  <!-- TASKS & PROOFS -->
+  <section id="tab-tasks" class="tab">
+    <h1>Tasks & AI Proof Reviews</h1>
+    <div class="sub">Add join / visit / screenshot-proof tasks and review user submissions with Gemini Vision AI</div>
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 12px">➕ Add New Task</h3>
+      <div class="grid g3">
+        <div><label>Title</label><input id="tTitle" placeholder="Join Partner Channel" /></div>
+        <div><label>Type</label><select id="tType"><option value="join">join (Auto-Verify)</option><option value="visit">visit (Timer)</option><option value="proof">proof (Screenshot + AI)</option></select></div>
+        <div><label>Reward (Tokens)</label><input id="tReward" type="number" value="50" /></div>
+        <div><label>Link (URL)</label><input id="tLink" placeholder="https://t.me/..." /></div>
+        <div><label>Channel Username (for join)</label><input id="tChan" placeholder="@channelname" /></div>
+        <div><label>Max Limit (0=Unlimited)</label><input id="tLimit" type="number" value="0" /></div>
+      </div>
+      <div style="margin-top:10px"><label>Description</label><input id="tDesc" placeholder="Short instructions for users..." /></div>
+      <div class="row" style="margin-top:12px">
+        <label style="display:flex;align-items:center;gap:6px;margin:0"><input id="tSponsor" type="checkbox" style="width:auto" checked /> Verified Sponsor Badge</label>
+        <button class="btn btn-green" onclick="addTask()">➕ Create Task</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px;overflow-x:auto">
+      <h3 style="margin:0 0 10px">📋 All Tasks</h3>
+      <table><thead><tr><th>ID</th><th>Title</th><th>Type</th><th>Reward</th><th>Done</th><th>Status</th><th>Action</th></tr></thead><tbody id="tasksBody"></tbody></table>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 10px">📸 Pending Screenshot Proofs</h3>
+      <div id="proofsWrap" class="grid g2"></div>
+    </div>
+  </section>
+
+  <!-- CHANNELS -->
+  <section id="tab-channels" class="tab">
+    <h1>Required Join-Gate Channels</h1>
+    <div class="sub">Remember: @monymonkearn_bot must be an Admin in every required channel!</div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="row">
+        <input id="chUser" placeholder="@channelusername" style="max-width:250px" />
+        <input id="chTitle" placeholder="Display Title (e.g. Hub Grow)" style="max-width:260px" />
+        <button class="btn btn-green" onclick="addChannel()">➕ Add Channel</button>
+      </div>
+    </div>
+    <div class="card" id="channelsList"></div>
+  </section>
+
+  <!-- CUSTOM MESSAGES -->
+  <section id="tab-messages" class="tab">
+    <h1>Customize Bot Messages (Live!)</h1>
+    <div class="sub">Edit Welcome, Join Gate, Earn Menu, FAQ & more in English/Hindi — applies instantly with zero restart! Keep {placeholders} intact.</div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="grid g3">
+        <div><label>Message Slot</label><select id="msgKey" onchange="selectMsgSlot()"></select></div>
+        <div><label>Language</label><select id="msgLang" onchange="selectMsgSlot()"><option value="en">English</option><option value="hi">Hindi</option></select></div>
+        <div><label>AI Copywriter Topic</label><input id="aiMsgTopic" placeholder="Friendly welcome with 50tk bonus..." /></div>
+      </div>
+      <div style="margin-top:10px"><label>Message HTML</label><textarea id="msgVal" style="min-height:170px"></textarea></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn btn-green" onclick="saveMessage()">💾 Save Live</button>
+        <button class="btn btn-purple" onclick="aiDraftMessage()">✨ Draft with Gemini AI</button>
+        <button class="btn btn-ghost" onclick="resetMessage()">↩ Reset Default</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROMOS, TICKETS & BROADCAST -->
+  <section id="tab-growth" class="tab">
+    <h1>Promos, Support Tickets & Broadcast</h1>
+    <div class="sub">Engage users, reward campaigns, and answer SUP-XXXXXX tickets straight to Telegram chat</div>
+    <div class="grid g2" style="margin-bottom:16px">
+      <div class="card">
+        <h3 style="margin:0 0 10px">📢 Broadcast to Users</h3>
+        <div class="grid g2">
+          <div><label>Audience Segment</label><select id="bcSeg"><option value="all">All Users</option><option value="verified">Verified Only</option><option value="en">English Users</option><option value="hi">Hindi Users</option><option value="active7">Active 7 Days</option></select></div>
+          <div><label>Optional Button URL</label><input id="bcUrl" placeholder="https://t.me/priyankagrow" /></div>
+        </div>
+        <div style="margin-top:8px"><label>Button Label (Optional)</label><input id="bcBtn" placeholder="Join Channel" /></div>
+        <div style="margin-top:8px"><label>Message HTML</label><textarea id="bcText" placeholder="Write announcement or use AI Draft..."></textarea></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-green" onclick="sendBroadcast()">📨 Send Broadcast</button>
+          <button class="btn btn-purple" onclick="aiDraftBroadcast()">✨ AI Draft</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 10px">🎟 Promo Codes</h3>
+        <div class="grid g3">
+          <div><label>Code</label><input id="pCode" placeholder="MONK100" /></div>
+          <div><label>Reward (tk)</label><input id="pReward" type="number" value="100" /></div>
+          <div><label>Max Uses</label><input id="pUses" type="number" value="100" /></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <input id="pExp" type="date" style="max-width:190px" />
+          <button class="btn btn-green" onclick="addPromo()">➕ Create Promo</button>
+        </div>
+        <div id="promosList" style="margin-top:12px"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h3 style="margin:0 0 10px">🆘 Custom Support Contacts & Other IDs (Live!)</h3>
+      <div class="sub" style="margin-bottom:10px">Changes reflect immediately inside the bot's Support & FAQ menus with clickable buttons.</div>
+      <div class="grid g2">
+        <div><label>Primary Support ID (@username or link)</label><input id="supPrimary" placeholder="@priyankagrow" /></div>
+        <div><label>Other / Backup ID (@handle, WhatsApp, email, URL)</label><input id="supAlt" placeholder="@backup_support or support@domain.com" /></div>
+        <div><label>Support Group / Channel URL (optional)</label><input id="supChan" placeholder="https://t.me/yourgroup" /></div>
+        <div><label>Support Hours / Extra Note (optional)</label><input id="supNote" placeholder="Reply time: 10 AM - 9 PM IST" /></div>
+      </div>
+      <button class="btn btn-green" style="margin-top:12px" onclick="saveSupportConfig()">💾 Save Support Contacts Live</button>
+    </div>
+    <div class="card">
+      <h3 style="margin:0 0 10px">🎫 Support Tickets</h3>
+      <div id="ticketsList"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="tab">
+    <h1>All Economy & System Settings</h1>
+    <div class="sub">All values update live in SQLite (min withdrawal default: 1,000 tk, max: 50,000 tk)</div>
+    <div class="card">
+      <div id="settingsGrid" class="grid g3"></div>
+      <button class="btn btn-green" style="margin-top:16px" onclick="saveAllSettings()">💾 Save All Settings</button>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let cachedMsgs = [];
+function toast(msg, err=false){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.style.borderColor = err ? '#ef4444' : '#22c55e';
+  el.classList.add('show'); setTimeout(()=>el.classList.remove('show'), 2800);
+}
+async function api(url, opts={}){
+  const r = await fetch(url, {headers:{'Content-Type':'application/json'}, ...opts});
+  const d = await r.json().catch(()=>({}));
+  if(!r.ok){ toast(d.detail || 'Error', true); throw new Error(d.detail || 'API Error'); }
+  return d;
+}
+function showTab(id, btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(id==='overview') loadOverview();
+  if(id==='users') loadUsers();
+  if(id==='referrals') loadReferrals();
+  if(id==='withdrawals') loadWithdrawals();
+  if(id==='tasks') loadTasks();
+  if(id==='channels') loadChannels();
+  if(id==='messages') loadMessages();
+  if(id==='growth') loadGrowth();
+  if(id==='settings') loadSettings();
+}
+function esc(s){ return (s??'').toString().replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+async function loadOverview(){
+  const d = await api('/api/overview');
+  const st = d.stats, r = d.rate;
+  document.getElementById('aiStatus').textContent = d.ai.gemini_configured ? `✨ Gemini AI: ${d.ai.active_model}` : (d.ai.openrouter_configured ? `✨ OpenRouter AI` : 'AI Offline');
+  document.getElementById('kpiGrid').innerHTML = [
+    ['Total Users', st.total_users, `${st.verified_users} verified`],
+    ['Active (24h)', st.active_today, `${st.flagged_users} flagged`],
+    ['Tokens Issued', st.tokens_issued.toLocaleString(), `≈ ₹${(st.tokens_issued/r).toFixed(2)}`],
+    ['Withdrawals Paid', st.wd_paid.toLocaleString(), `${st.wd_pending_cnt} pending • ${st.pending_proofs} proofs`]
+  ].map(k=>`<div class="card"><div class="kpi-lbl">${k[0]}</div><div class="kpi-val">${k[1]}</div><div class="kpi-sub">${k[2]}</div></div>`).join('');
+
+  const tot = Math.max(1, st.total_users);
+  document.getElementById('rankDist').innerHTML = Object.entries(d.ranks).map(([rk, cnt])=>{
+    const pct = Math.round((cnt/tot)*100);
+    return `<div style="margin-bottom:10px"><div class="row" style="justify-content:space-between;font-size:13px"><b>${rk}</b><span>${cnt} users (${pct}%)</span></div><div class="bar-wrap"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
+  }).join('');
+
+  const q = d.settings_quick;
+  document.getElementById('qMinWd').value = q.min_withdraw_tokens;
+  document.getElementById('qMaxWd').value = q.max_withdraw_tokens;
+  document.getElementById('qRate').value = q.tokens_per_rupee;
+  document.getElementById('qWelcome').value = q.welcome_bonus;
+
+  document.getElementById('topEarners').innerHTML = d.top_earners.length ? `<table>${d.top_earners.map((u,i)=>`<tr><td>${i+1}. <b>${esc(u.first_name)}</b></td><td style="text-align:right"><b>${Number(u.score).toLocaleString()} tk</b></td></tr>`).join('')}</table>` : '<div class="sub">No data yet</div>';
+  document.getElementById('topRefs').innerHTML = d.top_referrers.length ? `<table>${d.top_referrers.map((u,i)=>`<tr><td>${i+1}. <b>${esc(u.first_name)}</b></td><td style="text-align:right"><b>${u.score} refs</b></td></tr>`).join('')}</table>` : '<div class="sub">No data yet</div>';
+  document.getElementById('adminLogs').innerHTML = d.admin_logs.length ? `<table>${d.admin_logs.slice(0,8).map(l=>`<tr><td><span class="badge b-info">${esc(l.action)}</span></td><td>${esc(l.target)}</td><td style="color:#8ea0bd">${esc(l.details)}</td><td style="color:#8ea0bd">${esc(l.created_at)}</td></tr>`).join('')}</table>` : '<div class="sub">No logs yet</div>';
+}
+
+async function saveQuickSettings(){
+  await api('/api/settings', {method:'POST', body:JSON.stringify({updates:{
+    min_withdraw_tokens: document.getElementById('qMinWd').value,
+    max_withdraw_tokens: document.getElementById('qMaxWd').value,
+    tokens_per_rupee: document.getElementById('qRate').value,
+    welcome_bonus: document.getElementById('qWelcome').value,
+  }})});
+  toast('✅ Limits updated live!'); loadOverview();
+}
+
+async function loadUsers(){
+  const q = document.getElementById('userSearch').value;
+  const st = document.getElementById('userStatus').value;
+  const d = await api(`/api/users?q=${encodeURIComponent(q)}&status=${encodeURIComponent(st)}`);
+  document.getElementById('usersBody').innerHTML = d.users.map(u=>{
+    const bc = u.status==='banned'?'b-bad':(u.status==='flagged'?'b-warn':'b-ok');
+    const refBy = u.referrer_name ? `Ref by: ${esc(u.referrer_name)} (${u.referrer_tg_id})` : 'Direct / Organic';
+    const adj = u.ref_stats.manual_adjust || 0;
+    const adjBadge = adj !== 0 ? `<br><span class="badge b-info">${adj>0?'+':''}${adj} adj</span>` : '';
+    return `<tr>
+      <td><b>${esc(u.first_name)}</b> @${esc(u.username||'-')}<br><small style="color:#8ea0bd">${u.telegram_id} • ${esc(u.payout_details||'no payout')}</small><br><small style="color:#6ee7b7">${refBy}</small></td>
+      <td><b>${u.rank_info.rank}</b> (${u.rank_info.progress_pct}%)</td>
+      <td><b>${u.balance.toLocaleString()} tk</b><br><small style="color:#8ea0bd">Earned ${u.total_earned.toLocaleString()}</small></td>
+      <td><b>${u.ref_stats.valid}</b> valid / ${u.ref_stats.pending} pend${adjBadge}</td>
+      <td><span class="badge ${bc}">${u.status.toUpperCase()}</span></td>
+      <td><div class="row">
+        <button class="btn btn-blue" onclick="adjUser(${u.telegram_id})">± tk</button>
+        <button class="btn btn-gold" onclick="adjRefsPrompt(${u.telegram_id}, '${esc(u.first_name)}')">± Refs</button>
+        <button class="btn btn-purple" onclick="aiRisk(${u.telegram_id})">✨ Risk</button>
+        <button class="btn ${u.status==='banned'?'btn-green':'btn-red'}" onclick="toggleBan(${u.telegram_id}, '${u.status==='banned'?'unban':'ban'}')">${u.status==='banned'?'Unban':'Ban'}</button>
+      </div></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" style="color:#8ea0bd">No users found</td></tr>';
+}
+async function adjRefsQuick(tgId, delta, reason='Dashboard quick adjust'){
+  const r = await api('/api/users/adjust_referrals', {method:'POST', body:JSON.stringify({telegram_id:tgId, delta, reason, notify:false})});
+  toast(`✅ Referrals updated: ${r.old_valid} → ${r.new_valid}`);
+  loadUsers();
+  if(document.getElementById('tab-referrals').classList.contains('active')) loadReferrals();
+}
+async function adjRefsPrompt(tgId, name){
+  const raw = prompt(`Adjust valid referrals for ${name} (${tgId}).\nUse +3 to increase or -2 to decrease:`);
+  if(!raw) return;
+  const delta = parseInt(raw.trim(), 10);
+  if(isNaN(delta) || delta===0){ toast('Enter a non-zero integer like +2 or -1', true); return; }
+  const reason = prompt('Reason (logged in Admin Logs):', 'Admin manual adjustment') || 'Admin manual adjustment';
+  const notify = confirm('Send Telegram notification to user about this referral update?');
+  const r = await api('/api/users/adjust_referrals', {method:'POST', body:JSON.stringify({telegram_id:tgId, delta, reason, notify})});
+  toast(`✅ Valid referrals: ${r.old_valid} → ${r.new_valid}`);
+  loadUsers();
+  if(document.getElementById('tab-referrals').classList.contains('active')) loadReferrals();
+}
+async function loadReferrals(){
+  const q = document.getElementById('refSearch').value;
+  const st = document.getElementById('refStatus').value;
+  const d = await api(`/api/referrals?status=${encodeURIComponent(st)}&q=${encodeURIComponent(q)}`);
+  const s = d.summary;
+  document.getElementById('refKpiGrid').innerHTML = [
+    ['Total Tracked', s.total_tracked, `${s.valid_real} real valid`],
+    ['Pending Hold', s.pending, `${s.pending_verified} verified • ${s.pending_unverified} unverified`],
+    ['Rejected', s.rejected, 'Left channel / blocked'],
+    ['Manual Adjust Total', (s.manual_adjust_total>0?'+':'')+s.manual_adjust_total, 'Net admin overrides'],
+  ].map(k=>`<div class="card"><div class="kpi-lbl">${k[0]}</div><div class="kpi-val">${k[1]}</div><div class="kpi-sub">${k[2]}</div></div>`).join('');
+
+  document.getElementById('refUsersBody').innerHTML = d.users_refs.map(u=>{
+    const adj = u.manual_adjust || 0;
+    const adjTxt = adj===0 ? '<span style="color:#8ea0bd">0</span>' : `<span class="badge b-info">${adj>0?'+':''}${adj}</span>`;
+    const refBy = u.referred_by_name ? `${esc(u.referred_by_name)}<br><small style="color:#8ea0bd">${u.referred_by_tg_id}</small>` : '<small style="color:#8ea0bd">Direct</small>';
+    return `<tr>
+      <td><b>${esc(u.first_name)}</b> @${esc(u.username||'-')}<br><small style="color:#8ea0bd">${u.telegram_id}</small></td>
+      <td>${refBy}</td>
+      <td><b style="font-size:15px">${u.valid}</b><br><small style="color:#8ea0bd">real: ${u.real_valid}</small></td>
+      <td>${u.pending} pend / ${u.rejected} rej</td>
+      <td>${adjTxt}</td>
+      <td><div class="row">
+        <button class="btn btn-red" style="padding:5px 9px" onclick="adjRefsQuick(${u.telegram_id}, -1, 'Quick -1 from Referrals tab')">-1</button>
+        <button class="btn btn-green" style="padding:5px 9px" onclick="adjRefsQuick(${u.telegram_id}, 1, 'Quick +1 from Referrals tab')">+1</button>
+        <button class="btn btn-gold" style="padding:5px 9px" onclick="adjRefsPrompt(${u.telegram_id}, '${esc(u.first_name)}')">± Custom</button>
+      </div></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" style="color:#8ea0bd">No users found</td></tr>';
+
+  document.getElementById('refPairsBody').innerHTML = d.referrals.map(r=>{
+    const bc = r.status==='valid'?'b-ok':(r.status==='rejected'?'b-bad':'b-warn');
+    const stLabel = r.status==='pending' ? (r.verified_at ? 'PENDING (24h)' : 'PENDING (JOIN)') : r.status.toUpperCase();
+    const acts = r.status==='pending' ? `
+      <button class="btn btn-green" style="padding:5px 9px" onclick="refAct(${r.id}, 'approve')">✅ Validate</button>
+      <button class="btn btn-red" style="padding:5px 9px" onclick="refAct(${r.id}, 'reject')">❌ Reject</button>
+    ` : `<small style="color:#8ea0bd">${esc(r.reject_reason || (r.validated_at ? 'Verified' : '-'))}</small>`;
+    return `<tr>
+      <td><b>${esc(r.referrer_name)}</b> @${esc(r.referrer_username||'-')}<br><small style="color:#8ea0bd">ID: ${r.referrer_tg_id}</small></td>
+      <td>→ <b>${esc(r.referee_name)}</b> @${esc(r.referee_username||'-')}<br><small style="color:#8ea0bd">ID: ${r.referee_tg_id}${r.referee_verified?' • ✅ joined':' • ⏳ not joined'}</small></td>
+      <td><span class="badge ${bc}">${stLabel}</span></td>
+      <td><small style="color:#8ea0bd">Join: ${(r.created_at||'').slice(0,16)}<br>Ver: ${r.verified_at?r.verified_at.slice(0,16):'-'}<br>Val: ${r.validated_at?r.validated_at.slice(0,16):'-'}</small></td>
+      <td>${r.bonus_paid>0?`<b style="color:#22c55e">+${r.bonus_paid} tk</b>`:'<span style="color:#8ea0bd">0</span>'}</td>
+      <td><div class="row">${acts}</div></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" style="color:#8ea0bd">No referrals recorded yet. Share your bot referral link to start tracking!</td></tr>';
+}
+async function refAct(id, action){
+  let reason = '';
+  if(action==='reject'){ reason = prompt('Reject reason:', 'Left channel / invalid') || 'Rejected by admin'; }
+  await api(`/api/referrals/${id}/action`, {method:'POST', body:JSON.stringify({action, reason})});
+  toast(action==='approve' ? '✅ Referral validated & reward sent!' : '❌ Referral rejected');
+  loadReferrals();
+}
+async function adjUser(id){
+  const delta = prompt('Enter token delta (e.g. 500 or -200):'); if(!delta) return;
+  const reason = prompt('Reason:', 'Admin bonus') || 'Admin adjustment';
+  await api('/api/users/adjust', {method:'POST', body:JSON.stringify({telegram_id:id, delta:parseInt(delta,10), reason})});
+  toast('✅ Balance updated & user notified'); loadUsers();
+}
+async function toggleBan(id, action){
+  const reason = action==='ban' ? (prompt('Ban reason:', 'Policy violation') || 'Policy violation') : '';
+  await api('/api/users/status', {method:'POST', body:JSON.stringify({telegram_id:id, action, reason})});
+  toast(`User ${action}ned`); loadUsers();
+}
+async function aiRisk(id){
+  toast('✨ Running AI Fraud Risk Audit...');
+  const r = await api(`/api/users/${id}/risk`);
+  alert(`AI Risk Score: ${r.score}/100 (${r.level})\n\nSignals: ${r.reasons.join(', ')}\n\nAI Summary:\n${r.summary}`);
+}
+
+async function loadWithdrawals(){
+  const st = document.getElementById('wdFilter').value;
+  const d = await api(`/api/withdrawals?status=${encodeURIComponent(st)}`);
+  document.getElementById('wdBody').innerHTML = d.withdrawals.map(w=>{
+    const bc = w.status==='paid'?'b-ok':(w.status==='rejected'||w.status==='cancelled'?'b-bad':'b-warn');
+    const acts = ['pending','processing'].includes(w.status) ? `
+      <button class="btn btn-gold" onclick="wdAct(${w.id},'processing')">⏳</button>
+      <button class="btn btn-green" onclick="wdAct(${w.id},'paid')">✅ Pay</button>
+      <button class="btn btn-red" onclick="wdAct(${w.id},'rejected')">❌ Rej</button>` : `<small style="color:#8ea0bd">${esc(w.txn_ref||w.reason||'-')}</small>`;
+    return `<tr>
+      <td><b>${w.code}</b><br><small style="color:#8ea0bd">${esc(w.first_name)} (${w.user_tg_id})</small></td>
+      <td><b>₹${w.rupee_amount}</b><br><small style="color:#8ea0bd">${w.amount.toLocaleString()} tk</small></td>
+      <td><b>${w.method}</b><br><code>${esc(w.details)}</code></td>
+      <td>${w.flagged?`<span class="badge b-bad">🚨 ${esc(w.flag_reason)}</span>`:'<span class="badge b-ok">Clean</span>'}</td>
+      <td><span class="badge ${bc}">${w.status.toUpperCase()}</span></td>
+      <td><div class="row">${acts}</div></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6" style="color:#8ea0bd">No withdrawals</td></tr>';
+}
+async function wdAct(id, action){
+  let txn_ref='', reason='';
+  if(action==='paid') txn_ref = prompt('Enter UTR / Transaction Ref (optional):', '') || '';
+  if(action==='rejected') reason = prompt('Rejection reason (tokens auto-refund):', 'Verification failed') || 'Verification failed';
+  await api(`/api/withdrawals/${id}/action`, {method:'POST', body:JSON.stringify({action, txn_ref, reason})});
+  toast(`✅ Withdrawal marked ${action}`); loadWithdrawals();
+}
+
+async function loadTasks(){
+  const d = await api('/api/tasks');
+  document.getElementById('tasksBody').innerHTML = d.tasks.map(t=>`<tr>
+    <td>#${t.id}</td>
+    <td><b>${esc(t.title)}</b> ${t.is_sponsor?'<span class="badge b-ok">Sponsor</span>':''}</td>
+    <td>${t.type}</td><td><b>+${t.reward}</b></td><td>${t.completed_count}/${t.max_limit||'∞'}</td>
+    <td><span class="badge ${t.status==='active'?'b-ok':'b-warn'}">${t.status}</span></td>
+    <td><div class="row">
+      <button class="btn btn-gold" onclick="setTaskSt(${t.id},'${t.status==='active'?'paused':'active'}')">${t.status==='active'?'Pause':'Resume'}</button>
+      <button class="btn btn-red" onclick="setTaskSt(${t.id},'deleted')">Del</button>
+    </div></td></tr>`).join('') || '<tr><td colspan="7" style="color:#8ea0bd">No tasks yet</td></tr>';
+
+  document.getElementById('proofsWrap').innerHTML = d.proofs.map(p=>`<div class="card" style="background:var(--panel-2)">
+    <div class="row" style="align-items:flex-start">
+      <img class="proof-img" src="/api/proof_image/${p.proof_file_id}" onclick="window.open(this.src)" onerror="this.style.display='none'" />
+      <div style="flex:1">
+        <b>${esc(p.task_title)}</b> (+${p.task_reward} tk)<br>
+        <small style="color:#8ea0bd">${esc(p.first_name)} (${p.user_tg_id})</small><br>
+        <small>Note: ${esc(p.proof_note||'-')}</small>
+        <div style="margin-top:6px"><span class="badge ${p.ai_verdict==='LIKELY_VALID'?'b-ok':(p.ai_verdict==='SUSPICIOUS'?'b-bad':'b-info')}">🤖 ${esc(p.ai_verdict||'Not checked')}</span> <small style="color:#8ea0bd">${esc(p.ai_note||'')}</small></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-purple" onclick="aiProof(${p.task_id},${p.user_id},'${p.proof_file_id}')">✨ AI Check</button>
+          <button class="btn btn-green" onclick="proofAct(${p.task_id},${p.user_id},true)">✅ Approve</button>
+          <button class="btn btn-red" onclick="proofAct(${p.task_id},${p.user_id},false)">❌ Reject</button>
+        </div>
+      </div>
+    </div></div>`).join('') || '<div class="sub">No pending screenshot proofs!</div>';
+}
+async function addTask(){
+  await api('/api/tasks', {method:'POST', body:JSON.stringify({
+    title: document.getElementById('tTitle').value,
+    description: document.getElementById('tDesc').value,
+    type: document.getElementById('tType').value,
+    reward: parseInt(document.getElementById('tReward').value, 10),
+    link: document.getElementById('tLink').value,
+    channel_username: document.getElementById('tChan').value,
+    max_limit: parseInt(document.getElementById('tLimit').value, 10) || 0,
+    is_sponsor: document.getElementById('tSponsor').checked ? 1 : 0,
+  })});
+  toast('✅ Task added!'); document.getElementById('tTitle').value=''; loadTasks();
+}
+async function setTaskSt(id, status){ await api(`/api/tasks/${id}/status`, {method:'POST', body:JSON.stringify({status})}); toast(`Task #${id} → ${status}`); loadTasks(); }
+async function proofAct(tid, uid, approve){
+  const reason = approve ? '' : (prompt('Reject reason:', 'Invalid proof') || 'Invalid proof');
+  await api('/api/proofs/action', {method:'POST', body:JSON.stringify({task_id:tid, user_id:uid, approve, reason})});
+  toast(approve?'✅ Approved & credited':'❌ Rejected'); loadTasks();
+}
+async function aiProof(tid, uid, fid){
+  toast('✨ Gemini Vision checking screenshot...');
+  const r = await api('/api/proofs/ai_check', {method:'POST', body:JSON.stringify({task_id:tid, user_id:uid, file_id:fid})});
+  toast(`AI: ${r.verdict} (${r.confidence}%)`); loadTasks();
+}
+
+async function loadChannels(){
+  const d = await api('/api/channels');
+  document.getElementById('channelsList').innerHTML = `<table>${d.channels.map(c=>`<tr><td><b>${esc(c.channel_username)}</b></td><td>${esc(c.title||'')}</td><td style="text-align:right"><button class="btn btn-red" onclick="delChannel(${c.id})">Remove</button></td></tr>`).join('')}</table>`;
+}
+async function addChannel(){
+  await api('/api/channels', {method:'POST', body:JSON.stringify({channel:document.getElementById('chUser').value, title:document.getElementById('chTitle').value})});
+  toast('✅ Channel added!'); document.getElementById('chUser').value=''; document.getElementById('chTitle').value=''; loadChannels();
+}
+async function delChannel(id){ await api(`/api/channels/${id}`, {method:'DELETE'}); toast('Channel removed'); loadChannels(); }
+
+async function loadMessages(){
+  const d = await api('/api/messages');
+  cachedMsgs = d.messages;
+  const sel = document.getElementById('msgKey');
+  const prev = sel.value;
+  sel.innerHTML = cachedMsgs.map(m=>`<option value="${m.key}">${m.label} ${m.en_custom||m.hi_custom?'(Customized)':''}</option>`).join('');
+  if(prev) sel.value = prev;
+  selectMsgSlot();
+}
+function selectMsgSlot(){
+  const k = document.getElementById('msgKey').value;
+  const lg = document.getElementById('msgLang').value;
+  const item = cachedMsgs.find(m=>m.key===k);
+  if(item) document.getElementById('msgVal').value = item[lg] || '';
+}
+async function saveMessage(){
+  await api('/api/messages', {method:'POST', body:JSON.stringify({
+    key: document.getElementById('msgKey').value,
+    lang: document.getElementById('msgLang').value,
+    value: document.getElementById('msgVal').value,
+  })});
+  toast('✅ Saved live — bot updated instantly!'); loadMessages();
+}
+async function resetMessage(){
+  const k = document.getElementById('msgKey').value, lg = document.getElementById('msgLang').value;
+  const r = await api(`/api/messages/${lg}/${k}`, {method:'DELETE'});
+  document.getElementById('msgVal').value = r.default; toast('↩ Reset to default'); loadMessages();
+}
+async function aiDraftMessage(){
+  toast('✨ Drafting with Gemini AI...');
+  const k = document.getElementById('msgKey').value, lg = document.getElementById('msgLang').value;
+  const topic = document.getElementById('aiMsgTopic').value || `Improve ${k} for Money Monk reward bot`;
+  const r = await api('/api/ai/draft', {method:'POST', body:JSON.stringify({purpose:k, topic, lang:lg})});
+  document.getElementById('msgVal').value = r.text; toast('✨ Draft ready — review & Save!');
+}
+
+async function loadGrowth(){
+  const p = await api('/api/promos');
+  document.getElementById('promosList').innerHTML = `<table>${p.promos.map(x=>`<tr><td><code>${x.code}</code></td><td>+${x.reward} tk</td><td>${x.used_count}/${x.max_uses}</td><td><button class="btn ${x.active?'btn-gold':'btn-green'}" onclick="togPromo(${x.id},${x.active?0:1})">${x.active?'Pause':'On'}</button></td></tr>`).join('')}</table>`;
+  const t = await api('/api/tickets');
+  document.getElementById('ticketsList').innerHTML = t.tickets.length ? `<table><thead><tr><th>Code</th><th>User</th><th>Message</th><th>Status</th><th>Action</th></tr></thead><tbody>${t.tickets.map(x=>`<tr><td><b>${x.code}</b></td><td>${esc(x.first_name)} (${x.user_tg_id})</td><td>${esc(x.message)}</td><td><span class="badge ${x.status==='open'?'b-warn':'b-ok'}">${x.status}</span></td><td><button class="btn btn-blue" onclick="replyTkt(${x.id})">💬 Reply</button></td></tr>`).join('')}</tbody></table>` : '<div class="sub">No support tickets!</div>';
+  const s = await api('/api/settings');
+  document.getElementById('supPrimary').value = s.settings.support_username || '';
+  document.getElementById('supAlt').value = s.settings.support_alt_contact || '';
+  document.getElementById('supChan').value = s.settings.support_channel_url || '';
+  document.getElementById('supNote').value = s.settings.support_note || '';
+}
+async function saveSupportConfig(){
+  await api('/api/settings', {method:'POST', body:JSON.stringify({updates:{
+    support_username: document.getElementById('supPrimary').value.trim(),
+    support_alt_contact: document.getElementById('supAlt').value.trim(),
+    support_channel_url: document.getElementById('supChan').value.trim(),
+    support_note: document.getElementById('supNote').value.trim(),
+  }})});
+  toast('✅ Support contacts updated live!');
+}
+async function addPromo(){
+  await api('/api/promos', {method:'POST', body:JSON.stringify({code:document.getElementById('pCode').value, reward:parseInt(document.getElementById('pReward').value,10), max_uses:parseInt(document.getElementById('pUses').value,10), expires_at:document.getElementById('pExp').value})});
+  toast('✅ Promo created!'); document.getElementById('pCode').value=''; loadGrowth();
+}
+async function togPromo(id, active){ await api(`/api/promos/${id}/toggle?active=${active}`, {method:'POST'}); loadGrowth(); }
+async function replyTkt(id){
+  const reply = prompt('Type reply (sent straight to user in Telegram):'); if(!reply) return;
+  await api(`/api/tickets/${id}/reply`, {method:'POST', body:JSON.stringify({reply})});
+  toast('✅ Reply sent!'); loadGrowth();
+}
+async function aiDraftBroadcast(){
+  toast('✨ Drafting broadcast with AI...');
+  const r = await api('/api/ai/draft', {method:'POST', body:JSON.stringify({purpose:'Broadcast announcement', topic:document.getElementById('bcText').value || 'New high reward tasks live + 1000 tk min withdraw!', lang:document.getElementById('bcSeg').value==='hi'?'hi':'en'})});
+  document.getElementById('bcText').value = r.text; toast('✨ Draft ready!');
+}
+async function sendBroadcast(){
+  if(!confirm('Send broadcast to selected users?')) return;
+  const r = await api('/api/broadcast', {method:'POST', body:JSON.stringify({
+    segment: document.getElementById('bcSeg').value,
+    text: document.getElementById('bcText').value,
+    button_label: document.getElementById('bcBtn').value,
+    button_url: document.getElementById('bcUrl').value,
+  })});
+  toast(`📨 Sent: ${r.sent}, Failed: ${r.failed}`);
+}
+
+async function loadSettings(){
+  const d = await api('/api/settings');
+  const keys = Object.keys(d.settings).sort();
+  document.getElementById('settingsGrid').innerHTML = keys.map(k=>`<div><label>${esc(k)}</label><input data-skey="${esc(k)}" value="${esc(d.settings[k])}" /></div>`).join('');
+}
+async function saveAllSettings(){
+  const updates = {};
+  document.querySelectorAll('[data-skey]').forEach(el=>updates[el.dataset.skey]=el.value);
+  await api('/api/settings', {method:'POST', body:JSON.stringify({updates})});
+  toast('✅ All settings saved live!');
+}
+async function runBackup(){
+  const r = await api('/api/backup', {method:'POST'});
+  toast(`💾 Saved ${r.file}`);
+}
+
+loadOverview();
+</script>
+</body>
+</html>
